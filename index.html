@@ -42,19 +42,21 @@ body::after{ /* grain */
 .card .logo{font-family:"Fraunces",serif;font-weight:800;font-size:2.6rem;letter-spacing:-.03em}
 .card .logo i{color:var(--clay);font-weight:400}
 .card p{color:var(--muted);margin:.4rem 0 1.8rem;font-size:.98rem}
-.code{display:flex;gap:.7rem;justify-content:center}
-.code input{width:3.2rem;height:3.8rem;text-align:center;font:600 1.6rem "Fraunces",serif;color:var(--ink);
+.code{display:flex;gap:.7rem;justify-content:center;position:relative}
+.code .real{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;cursor:text;z-index:2}
+.code span{display:grid;place-items:center;width:3.2rem;height:3.8rem;text-align:center;font:600 1.6rem "Fraunces",serif;color:var(--ink);
   background:var(--paper);border:1.5px solid var(--ink);border-radius:14px;outline:none;transition:transform .15s, box-shadow .15s, background .2s}
-.code input:focus{transform:translateY(-3px);box-shadow:0 4px 0 var(--ink);background:#fff8ee}
+.code span.on{transform:translateY(-3px);box-shadow:0 4px 0 var(--ink);background:#fff8ee}
 .code.err{animation:shake .45s}
-.code.err input{border-color:var(--clay);background:#f6d7c8}
-.code.ok input{background:var(--sage);color:#fff;border-color:var(--sage)}
+.code.err span{border-color:var(--clay);background:#f6d7c8}
+.code.ok span{background:var(--sage);color:#fff;border-color:var(--sage)}
 @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 .hint{margin-top:1.2rem;font-size:.82rem;color:var(--muted);min-height:1.2em}
 
 /* ---------- Page d'accueil ---------- */
 main{position:relative;z-index:1}
-.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:6vh 7vw;position:relative}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:6vh 7vw;position:relative;z-index:1}
+.marquee,.projects,footer{position:relative;z-index:1}
 .kicker{font-size:.85rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem;opacity:0}
 h1{font-family:"Fraunces",serif;font-weight:900;font-size:clamp(4rem,17vw,15rem);line-height:.85;letter-spacing:-.05em}
 h1 span{display:inline-block;transform:translateY(110%) rotate(8deg);opacity:0}
@@ -117,10 +119,8 @@ footer button{background:none;border:none;color:var(--muted);font:inherit;cursor
     <div class="logo">Lou<i>telier</i></div>
     <p>La porte de l'atelier est fermée.<br>Entre le code pour pousser la porte.</p>
     <form class="code" id="code" autocomplete="off">
-      <input maxlength="1" inputmode="text" aria-label="Caractère 1" autofocus>
-      <input maxlength="1" inputmode="text" aria-label="Caractère 2">
-      <input maxlength="1" inputmode="text" aria-label="Caractère 3">
-      <input maxlength="1" inputmode="text" aria-label="Caractère 4">
+      <input class="real" maxlength="4" aria-label="Code d'accès" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
+      <span></span><span></span><span></span><span></span>
     </form>
     <div class="hint" id="hint"></div>
   </div>
@@ -137,7 +137,7 @@ footer button{background:none;border:none;color:var(--muted);font:inherit;cursor
     <div class="spin" aria-hidden="true">
       <svg viewBox="0 0 200 200">
         <defs><path id="circ" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs>
-        <text font-family="DM Sans" font-size="15" letter-spacing="5" fill="#1f1a17"><textPath href="#circ">L'ATELIER DE LOU • IDÉES • ESSAIS • PROJETS • </textPath></text>
+        <text font-family="DM Sans" font-size="12.5" letter-spacing="3" fill="#1f1a17"><textPath href="#circ">L'ATELIER DE LOU • IDÉES • ESSAIS • PROJETS • </textPath></text>
         <circle cx="100" cy="100" r="34" fill="#d2643a"/>
         <path d="M100 78 l6 16 17 0 -14 10 5 17 -14 -10 -14 10 5 -17 -14 -10 17 0z" fill="#f4ede2"/>
       </svg>
@@ -172,7 +172,7 @@ footer button{background:none;border:none;color:var(--muted);font:inherit;cursor
   var KEY = "lou-ok", SECRET = "YWFhYQ==";
   var gate = document.getElementById("gate"), site = document.getElementById("site");
   var form = document.getElementById("code"), hint = document.getElementById("hint");
-  var inputs = [].slice.call(form.querySelectorAll("input"));
+  var real = form.querySelector(".real"), boxes = [].slice.call(form.querySelectorAll("span"));
   document.getElementById("y").textContent = new Date().getFullYear();
 
   function remembered(){ try { return sessionStorage.getItem(KEY) === "1"; } catch(e){ return false; } }
@@ -190,37 +190,31 @@ footer button{background:none;border:none;color:var(--muted);font:inherit;cursor
     setTimeout(function(){ gate.style.display = "none"; }, 1600);
   }
 
+  function draw(){
+    var v = real.value;
+    boxes.forEach(function(b,k){ b.textContent = v[k] || ""; b.classList.toggle("on", document.activeElement === real && k === Math.min(v.length,3)); });
+  }
+
   function check(){
-    var val = inputs.map(function(i){ return i.value; }).join("").toLowerCase();
+    var val = real.value.toLowerCase();
     if (val.length < 4) return;
-    if (btoa(val) === SECRET){
+    var ok = false; try { ok = btoa(val) === SECRET; } catch(e){}
+    if (ok){
       form.classList.add("ok"); hint.textContent = "Entrée !";
-      remember(true); inputs.forEach(function(i){ i.blur(); });
+      remember(true); real.blur(); real.disabled = true; draw();
       enter(false);
     } else {
       form.classList.remove("err"); void form.offsetWidth; form.classList.add("err");
       hint.textContent = "Ce n'est pas le bon code.";
-      setTimeout(function(){ inputs.forEach(function(i){ i.value=""; }); inputs[0].focus(); form.classList.remove("err"); }, 500);
+      setTimeout(function(){ real.value = ""; draw(); real.focus(); form.classList.remove("err"); }, 500);
     }
   }
 
-  inputs.forEach(function(inp, idx){
-    inp.addEventListener("input", function(){
-      inp.value = inp.value.slice(-1);
-      if (inp.value && idx < inputs.length-1) inputs[idx+1].focus();
-      check();
-    });
-    inp.addEventListener("keydown", function(e){
-      if (e.key === "Backspace" && !inp.value && idx > 0) inputs[idx-1].focus();
-    });
-    inp.addEventListener("paste", function(e){
-      var t = (e.clipboardData || window.clipboardData).getData("text").trim().slice(0,4);
-      if (!t) return; e.preventDefault();
-      inputs.forEach(function(i,k){ i.value = t[k] || ""; });
-      check();
-    });
-  });
+  real.addEventListener("input", function(){ real.value = real.value.replace(/\s/g,"").slice(0,4); draw(); check(); });
+  real.addEventListener("focus", draw);
+  real.addEventListener("blur", draw);
   form.addEventListener("submit", function(e){ e.preventDefault(); check(); });
+  draw();
 
   document.getElementById("lock").addEventListener("click", function(){ remember(false); location.reload(); });
 
